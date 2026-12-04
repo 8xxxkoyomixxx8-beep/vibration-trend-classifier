@@ -597,16 +597,23 @@ def _step_onset(bins, P, s, ta, va):
 
 
 def _rise_onset(bins, s, ta, va, width, sigma, hinge_gain, best_gain, beta):
-    """Localise a rise's onset on a lightly smoothed (window-3) curve: the
-    onset starts the maximal suffix of bins staying above a floor just
-    over the head-of-series baseline and somewhere reaching well above
-    it.  A recurring high operating level before the onset is separated
-    from the rise by the cycle's return to baseline, which breaks the
-    suffix (a "dip stop": no correction).  When the suffix instead starts
-    with a gradual crossing of the floor, the crossing lags the true
-    onset by margin/slope, so subtract that lag using the local slope.
-    The pooled hinge split (argmax gain) is the fallback and a floor on
-    how far back the correction may reach."""
+    """Localise a rise's onset on a lightly smoothed (window-3) curve.
+    Start from the maximal suffix of bins staying above a floor just
+    over the head-of-series baseline (the floor is raised when the head
+    itself contains a recurring high operating level) and somewhere
+    reaching well above it.  The suffix start lags the true onset --
+    the level must first climb to the floor, and noise can delay the
+    suffix further -- so back-extrapolate along the local trend fit:
+    onset = walk - 0.92 * (fitted level at the walk - base) / slope.
+    One failure mode remains: the suffix can leak back through a
+    recurring high operating level when no reading between the cycle
+    and the rise dips under the floor.  A second walk over a higher
+    floor (the head's own maximum regime) exposes that case: if it
+    starts > 5 days later, the low walk's level is nothing the head
+    did not already reach, and the level falls back below the low
+    walk's level in between, the high walk is the real departure.
+    The pooled hinge split (argmax gain) is the fallback and a floor
+    on how far back the correction may reach."""
     fallback = _boundary_time(bins, ta, s)
     hinge = None
     best_s = None
